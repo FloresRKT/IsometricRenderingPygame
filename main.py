@@ -52,17 +52,17 @@ def update_grid_vertices():
 
         for x in range(c.num_of_col):
             row_line = Line(
-                Point(c.top.x - 0.5 - c.map_size/c.num_of_row*y * math.cos(math.radians(30)), 
-                      c.top.y - 0.5 + c.map_size/c.num_of_row*y * math.sin(math.radians(30))), 
-                Point(c.top.x + 0.5 + c.map_size/c.num_of_row*(c.num_of_row-y) * math.cos(math.radians(30)),
-                      c.top.y + 0.5 + c.a + c.map_size/c.num_of_row*y * math.sin(math.radians(30)))
+                Point(c.top.x - 0.1 - c.map_size/c.num_of_row*y * math.cos(math.radians(30)), 
+                      c.top.y - 0.1 + c.map_size/c.num_of_row*y * math.sin(math.radians(30))), 
+                Point(c.top.x + 0.1 + c.map_size/c.num_of_row*(c.num_of_row-y) * math.cos(math.radians(30)),
+                      c.top.y + 0.1 + c.a + c.map_size/c.num_of_row*y * math.sin(math.radians(30)))
             )
             
             col_line = Line(
-                Point(c.top.x + 0.5 + c.map_size/c.num_of_col*x * math.cos(math.radians(30)), 
-                      c.top.y - 0.5 + c.map_size/c.num_of_col*x * math.sin(math.radians(30))), 
-                Point(c.top.x - 0.5 - c.map_size/c.num_of_col*(c.num_of_col-x) * math.cos(math.radians(30)),
-                      c.top.y + 0.5 + c.a + c.map_size/c.num_of_col*x * math.sin(math.radians(30)))
+                Point(c.top.x + 0.1 + c.map_size/c.num_of_col*x * math.cos(math.radians(30)), 
+                      c.top.y - 0.1 + c.map_size/c.num_of_col*x * math.sin(math.radians(30))), 
+                Point(c.top.x - 0.1 - c.map_size/c.num_of_col*(c.num_of_col-x) * math.cos(math.radians(30)),
+                      c.top.y + 0.1 + c.a + c.map_size/c.num_of_col*x * math.sin(math.radians(30)))
             )
 
             topleft_vert = solveIntersection(row_line.start, row_line.end, col_line.start, col_line.end)
@@ -119,20 +119,43 @@ def render_map():
 
     for y in range(c.num_of_row):
         for x in range(c.num_of_col):
+            render_right_face = False
+            render_bottom_face = False
+            render_top_face = False
+
             # Assigned values to variables for conciseness
             topleft = Point(c.top.x + c.grid_vert[y][x][0].x, c.grid_vert[y][x][0].y + c.camera_height)
             topright = Point(c.top.x + c.grid_vert[y][x][1].x, c.grid_vert[y][x][1].y + c.camera_height)
             bottomright = Point(c.top.x + c.grid_vert[y][x][2].x, c.grid_vert[y][x][2].y + c.camera_height)
             bottomleft = Point(c.top.x + c.grid_vert[y][x][3].x, c.grid_vert[y][x][3].y + c.camera_height)
 
-            if c.mapgrid[y][x] > 0:
+            try:
+                if (c.mapgrid[y][x+1] < c.mapgrid[y][x]) and (c.mapgrid[y+1][x+1] - c.mapgrid[y][x] <= 5) and c.mapgrid[y][x] > 0:
+                    render_right_face = True
+            except IndexError:
+                render_right_face = True
+
+            try:
+                if (c.mapgrid[y+1][x] < c.mapgrid[y][x]) and (c.mapgrid[y+1][x+1] - c.mapgrid[y][x] <= 5) and c.mapgrid[y][x] > 0:
+                    render_bottom_face = True
+            except IndexError:
+                render_bottom_face = True
+
+            try:
+                if (c.mapgrid[y+1][x+1] - c.mapgrid[y][x] <= 5) and (c.mapgrid[y][x+1] - c.mapgrid[y][x] <= 5) and (c.mapgrid[y+1][x] - c.mapgrid[y][x] <= 5):
+                    render_top_face = True
+            except IndexError:
+                render_top_face = True
+
+            if render_right_face:
                 pg.draw.polygon(frame, gray50, [
                     (topright.x, topright.y),
                     (topright.x, topright.y - c.mapgrid[y][x] * c.height),
                     (bottomright.x, bottomright.y - c.mapgrid[y][x] * c.height),
                     (bottomright.x, bottomright.y)
                 ])
-
+            
+            if render_bottom_face:
                 pg.draw.polygon(frame, gray25, [
                     (bottomright.x, bottomright.y),
                     (bottomright.x, bottomright.y - c.mapgrid[y][x] * c.height),
@@ -140,12 +163,13 @@ def render_map():
                     (bottomleft.x, bottomleft.y)
                 ])
             
-            pg.draw.polygon(frame, white, [
+            if render_top_face:
+                pg.draw.polygon(frame, white, [
                     (topleft.x, topleft.y - c.mapgrid[y][x] * c.height),
                     (topright.x, topright.y - c.mapgrid[y][x] * c.height),
                     (bottomright.x, bottomright.y - c.mapgrid[y][x] * c.height),
                     (bottomleft.x, bottomleft.y - c.mapgrid[y][x] * c.height)
-            ])
+                ])
 
             # DEBUG LINES
             #pg.draw.line(frame, green, (topleft.x, topleft.y), (topright.x, topright.y))                # TOP SIDE
@@ -166,48 +190,60 @@ def debug_grid_vertices():
                 print(c.grid_vert[y][x][i].x, c.grid_vert[y][x][i].y)
             print()
 
-def transpose(clockwise=False):
-    for y in range(c.mapgrid):
-        for x in range(c.mapgrid[0]):
+def transpose(arr, clockwise=True):
+    for y in range(len(arr)):
+        for x in range(y, len(arr[y])):
             if x == y:
                 continue
             else:
-                temp = c.mapgrid[y][x]
-                c.mapgrid[y][x] = c.mapgrid[x][y]
-                c.mapgrid[x][y] = temp
-
+                temp = arr[y][x]
+                arr[y][x] = arr[x][y]
+                arr[x][y] = temp
+                
     if clockwise:
-        for x in range(len(c.mapgrid[0])):
-            for y in range(len(c.mapgrid)):
-                temp = c.mapgrid[y][x]
-                c.mapgrid[y][x] = c.mapgrid[len(c.mapgrid[0]) - y][x]
-                c.mapgrid[len(c.mapgrid[0]) - y][x] = temp
+        for y in range(len(arr)):
+            for x in range(len(arr[0])//2):
+                temp = arr[y][x]
+                arr[y][x] = arr[y][len(arr[0])-1-x]
+                arr[y][len(arr[0])-1-x] = temp
+    else:
+        for x in range(len(arr[0])):
+            for y in range(len(arr)//2):
+                temp = arr[y][x]
+                arr[y][x] = arr[len(arr[0])-1-y][x]
+                arr[len(arr[0])-1-y][x] = temp
 
 def main():
     pg.init()
 
     font = pg.font.Font(pg.font.get_default_font(), 32)
 
-    scrollable_height = range(int(c.CENTER[1]/2 - (c.bottom.y - c.top.y)/2), int(c.CENTER[1]/2 + c.bottom.y - c.top.y))
+    scrollable_height = range(int(c.CENTER[1]/2 - (c.bottom.y - c.top.y)/4), int(c.CENTER[1]/2 + c.bottom.y - c.top.y))
 
     update_map()
+
+    prev_frame = time.time()
 
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT: sys.exit()
 
             if event.type == pg.MOUSEBUTTONDOWN:
-                if event.button == 1:       # Left click
-                    print('Counterclockwise')
-                elif event.button == 3:       # Right click
-                    print('Clockwise')
-                elif event.button == 4:       # Scroll up
+                if event.button == 1:                       # Left click
+                    transpose(c.mapgrid, False)
+                    print('rotated counterclockwise')
+                    update_map()
+                elif event.button == 3:                     # Right click
+                    transpose(c.mapgrid, True)
+                    print('rotated clockwise')
+                    update_map()
+                elif event.button == 4:                     # Scroll up
                     if (c.scale + 0.1 <= 2.01):
                         c.scale = c.scale + 0.1
                         c.map_size = c.DEFAULTMAPSIZE * c.scale
                         c.height = c.DEFAULTHEIGHTUNIT * c.scale
                         update_map()
-                elif event.button == 5:     # Scroll down
+                elif event.button == 5:                     # Scroll down
                     if (c.scale - 0.1 >= 0.49):
                         c.scale = c.scale - 0.1
                         c.map_size = c.DEFAULTMAPSIZE * c.scale
@@ -225,6 +261,7 @@ def main():
 
                     print('Created new map of size {}'.format(size)) 
                     c.num_of_row = c.num_of_col = size
+
                     update_map() 
 
         keys = pg.key.get_pressed()
@@ -246,11 +283,19 @@ def main():
 
         render_map()
 
-        frame.blit(text1, pg.Rect(0, 0, 500, 50))
-        frame.blit(text2, pg.Rect(0, 50, 500, 50))
+        frame.blit(text1, pg.Rect(0, 50, 500, 50))
+        frame.blit(text2, pg.Rect(0, 100, 500, 50))
+
+        current_frame = time.time()
+
+        frame_rate_text = font.render('FPS: {}'.format(int(1000/((current_frame - prev_frame)*1000))), True, white, black)
+
+        prev_frame = current_frame
+
+        frame.blit(frame_rate_text, pg.Rect(0, 0, 500, 50))
 
         display.blit(frame, (0, 0))
-
+        
         pg.display.flip()
 
         time.sleep(c.tick)
